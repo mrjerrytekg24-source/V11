@@ -22,14 +22,28 @@ jobs:
           unzip -q -o ./*.zip -d work
           D=$(dirname "$(find work -name settings.gradle.kts | head -1)")
           cd "$D"
-          cat >> app/build.gradle.kts <<'EOF'
+          cat >> app/build.gradle.kts <<'GRADLE'
           android {
             compileOptions {
               sourceCompatibility = JavaVersion.VERSION_17
               targetCompatibility = JavaVersion.VERSION_17
             }
           }
-          EOF
+          GRADLE
+          F=$(find . -name MainActivity.kt | head -1)
+          python3 - "$F" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p, encoding="utf-8").read()
+          a = "source.use { src ->\n                                java.io.FileOutputStream(temp).use { dst ->"
+          assert s.count(a) == 1, "patch a"
+          s = s.replace(a, "val conversionReport = " + a)
+          b = '"La verificación completa del ZIP exportado falló."\n                            }\n'
+          assert s.count(b) == 1, "patch b"
+          s = s.replace(b, b + "                            conversionReport\n")
+          open(p, "w", encoding="utf-8").write(s)
+          print("MainActivity parcheado")
+          PY
           gradle assembleDebug --no-daemon -Pkotlin.jvm.target.validation.mode=warning
           cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/"
       - uses: actions/upload-artifact@v4
