@@ -22,7 +22,15 @@ jobs:
           unzip -q -o ./*.zip -d work
           D=$(dirname "$(find work -name settings.gradle.kts | head -1)")
           cd "$D"
-          gradle assembleDebug --no-daemon
+          cat >> app/build.gradle.kts <<'EOF'
+          android {
+            compileOptions {
+              sourceCompatibility = JavaVersion.VERSION_17
+              targetCompatibility = JavaVersion.VERSION_17
+            }
+          }
+          EOF
+          gradle assembleDebug --no-daemon -Pkotlin.jvm.target.validation.mode=warning
           cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/"
       - uses: actions/upload-artifact@v4
         with:
